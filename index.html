@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAP ABAP ALV Report — Employee Data</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════ SAP HEADER BAR ═══════════════════════ -->
+  <header class="sap-header">
+    <div class="sap-header-left">
+      <div class="sap-logo">
+        <span class="sap-logo-text">SAP</span>
+      </div>
+      <div class="sap-breadcrumb">
+        <span>ZEMPLOYEE_ALV_REPORT</span>
+        <span class="sep">›</span>
+        <span class="active">Employee Master Data Report</span>
+      </div>
+    </div>
+    <div class="sap-header-right">
+      <div class="sap-user-info">
+        <div class="user-avatar">AD</div>
+        <div class="user-meta">
+          <span class="user-name">ABAP Developer</span>
+          <span class="user-client">Client: 100 | EN</span>
+        </div>
+      </div>
+      <div class="sap-time" id="sapTime"></div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════ HERO BANNER ══════════════════════════ -->
+  <section class="hero">
+    <div class="hero-bg-orbs">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        SAP ABAP Mini Project · CL_SALV_TABLE · HANA Optimised
+      </div>
+      <h1 class="hero-title">Employee Master<br /><span class="gradient-text">Data Report</span></h1>
+      <p class="hero-subtitle">ALV Grid Report · ZEMPLOYEE_ALV_REPORT · Transparent Table ZEMPLOYEE_DATA</p>
+      <div class="hero-stats">
+        <div class="stat-chip"><span class="stat-num" id="totalCount">15</span><span class="stat-lbl">Total Records</span></div>
+        <div class="stat-chip"><span class="stat-num" id="deptCount">7</span><span class="stat-lbl">Departments</span></div>
+        <div class="stat-chip"><span class="stat-num" id="avgSalary">—</span><span class="stat-lbl">Avg Salary (INR)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="main-container">
+
+    <!-- ══════════════ SELECTION SCREEN PANEL ══════════════ -->
+    <section class="panel selection-panel" id="selectionPanel">
+      <div class="panel-header">
+        <div class="panel-title-row">
+          <div class="panel-icon sel-icon">⌘</div>
+          <div>
+            <h2 class="panel-title">Selection Screen</h2>
+            <p class="panel-subtitle">BLOCK sel_block — Employee Selection Criteria</p>
+          </div>
+        </div>
+        <button class="collapse-btn" id="collapseSelBtn" onclick="toggleSelection()">▲ Collapse</button>
+      </div>
+
+      <div class="selection-body" id="selectionBody">
+        <div class="selection-grid">
+
+          <!-- Department -->
+          <div class="sel-field">
+            <label class="sel-label">Department <span class="sel-param">SO_DEPT</span></label>
+            <div class="sel-control">
+              <div class="multi-select-wrap">
+                <div class="dept-chips" id="deptChips">
+                  <span class="dept-chip active" data-dept="ALL" onclick="toggleDept(this)">All</span>
+                  <span class="dept-chip" data-dept="IT" onclick="toggleDept(this)">IT</span>
+                  <span class="dept-chip" data-dept="HR" onclick="toggleDept(this)">HR</span>
+                  <span class="dept-chip" data-dept="FIN" onclick="toggleDept(this)">FIN</span>
+                  <span class="dept-chip" data-dept="SALES" onclick="toggleDept(this)">SALES</span>
+                  <span class="dept-chip" data-dept="OPS" onclick="toggleDept(this)">OPS</span>
+                  <span class="dept-chip" data-dept="LEGAL" onclick="toggleDept(this)">LEGAL</span>
+                  <span class="dept-chip" data-dept="ADMIN" onclick="toggleDept(this)">ADMIN</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Salary Range -->
+          <div class="sel-field">
+            <label class="sel-label">Salary Range (INR) <span class="sel-param">SO_SAL</span></label>
+            <div class="sel-control range-control">
+              <input type="number" id="salFrom" class="sel-input" placeholder="From e.g. 40000" min="0" />
+              <span class="range-sep">to</span>
+              <input type="number" id="salTo" class="sel-input" placeholder="To e.g. 100000" min="0" />
+            </div>
+            <div class="sel-error hidden" id="salError">⚠ Salary From cannot exceed Salary To</div>
+          </div>
+
+          <!-- Join Date Range -->
+          <div class="sel-field">
+            <label class="sel-label">Join Date Range <span class="sel-param">SO_DATE</span></label>
+            <div class="sel-control range-control">
+              <input type="date" id="dateFrom" class="sel-input" />
+              <span class="range-sep">to</span>
+              <input type="date" id="dateTo" class="sel-input" />
+            </div>
+            <div class="sel-error hidden" id="dateError">⚠ Join Date From cannot exceed Join Date To</div>
+          </div>
+
+        </div>
+
+        <div class="sel-actions">
+          <button class="btn btn-primary" id="executeBtn" onclick="executeReport()">
+            <span class="btn-icon">▶</span> Execute (F8)
+          </button>
+          <button class="btn btn-secondary" onclick="resetFilters()">
+            <span class="btn-icon">↺</span> Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ ALV REPORT SECTION ══════════════ -->
+    <section class="panel alv-panel" id="alvPanel">
+      <div class="panel-header">
+        <div class="panel-title-row">
+          <div class="panel-icon alv-icon">▦</div>
+          <div>
+            <h2 class="panel-title">ALV Grid — Employee Master Data</h2>
+            <p class="panel-subtitle" id="alvSubtitle">CL_SALV_TABLE · ZEMPLOYEE_DATA · Zebra Layout</p>
+          </div>
+        </div>
+        <div class="alv-toolbar">
+          <button class="tool-btn" title="Sort by Department" onclick="sortBy('department')">⇅ Dept</button>
+          <button class="tool-btn" title="Sort by Salary" onclick="sortBy('salary')">⇅ Salary</button>
+          <button class="tool-btn" title="Sort by Join Date" onclick="sortBy('join_date')">⇅ Date</button>
+          <div class="tool-sep"></div>
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="globalSearch" class="tool-search" placeholder="Search…" oninput="filterSearch()" />
+          </div>
+          <button class="tool-btn export-btn" onclick="exportCSV()" title="Export to CSV">⬇ Export</button>
+        </div>
+      </div>
+
+      <!-- ALV Stats Bar -->
+      <div class="alv-stats-bar">
+        <div class="alv-stat"><span id="dispCount">15</span> records displayed</div>
+        <div class="alv-stat sep-stat">Total Salary: <strong id="totalSalary">—</strong></div>
+        <div class="alv-sort-info" id="sortInfo">Default Sort: Department ↑ · Salary ↓</div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="table-wrap">
+        <table class="alv-table" id="alvTable">
+          <thead>
+            <tr>
+              <th class="col-empid" onclick="sortBy('emp_id')">#&nbsp;<span class="sort-arrow" id="sa-emp_id"></span></th>
+              <th onclick="sortBy('emp_id')">Emp ID&nbsp;<span class="sort-arrow" id="sa2-emp_id">↕</span></th>
+              <th onclick="sortBy('emp_name')">Employee Name&nbsp;<span class="sort-arrow" id="sa-emp_name">↕</span></th>
+              <th onclick="sortBy('department')">Department&nbsp;<span class="sort-arrow" id="sa-department">↑</span></th>
+              <th onclick="sortBy('designation')">Designation&nbsp;<span class="sort-arrow" id="sa-designation">↕</span></th>
+              <th onclick="sortBy('salary')" class="col-num">Monthly Salary&nbsp;<span class="sort-arrow" id="sa-salary">↓</span></th>
+              <th onclick="sortBy('join_date')">Date of Joining&nbsp;<span class="sort-arrow" id="sa-join_date">↕</span></th>
+              <th class="col-action">Action</th>
+            </tr>
+          </thead>
+          <tbody id="alvBody">
+            <!-- Rows injected by JS -->
+          </tbody>
+        </table>
+        <div class="no-data hidden" id="noData">
+          <div class="no-data-icon">📭</div>
+          <p>No records match the selected criteria.</p>
+          <button class="btn btn-secondary" onclick="resetFilters()">Clear Filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ DDIC TABLE STRUCTURE PANEL ══════════════ -->
+    <section class="panel ddic-panel">
+      <div class="panel-header">
+        <div class="panel-title-row">
+          <div class="panel-icon ddic-icon">◈</div>
+          <div>
+            <h2 class="panel-title">DDIC — Table Structure</h2>
+            <p class="panel-subtitle">ZEMPLOYEE_DATA · Transparent Table · SE11</p>
+          </div>
+        </div>
+      </div>
+      <div class="ddic-grid">
+        <div class="ddic-row ddic-head">
+          <span>Field Name</span><span>Key</span><span>Data Element</span><span>Type</span><span>Len</span><span>Dec</span><span>Description</span>
+        </div>
+        <div class="ddic-row pk"><span class="field-name mono">MANDT</span><span class="key-badge">PK</span><span class="mono">MANDT</span><span class="type-badge clnt">CLNT</span><span>3</span><span>—</span><span>Client</span></div>
+        <div class="ddic-row pk"><span class="field-name mono">EMP_ID</span><span class="key-badge">PK</span><span class="mono">ZEMP_ID</span><span class="type-badge numc">NUMC</span><span>8</span><span>—</span><span>Employee ID</span></div>
+        <div class="ddic-row"><span class="field-name mono">EMP_NAME</span><span></span><span class="mono">ZEMP_NAME</span><span class="type-badge char">CHAR</span><span>50</span><span>—</span><span>Full Name</span></div>
+        <div class="ddic-row"><span class="field-name mono">DEPARTMENT</span><span></span><span class="mono">ZDEPARTMENT</span><span class="type-badge char">CHAR</span><span>30</span><span>—</span><span>Department</span></div>
+        <div class="ddic-row"><span class="field-name mono">DESIGNATION</span><span></span><span class="mono">ZDESIGNATION</span><span class="type-badge char">CHAR</span><span>40</span><span>—</span><span>Job Designation</span></div>
+        <div class="ddic-row"><span class="field-name mono">SALARY</span><span></span><span class="mono">ZSALARY</span><span class="type-badge curr">CURR</span><span>13</span><span>2</span><span>Monthly Salary</span></div>
+        <div class="ddic-row"><span class="field-name mono">SALARY_CURR</span><span></span><span class="mono">WAERS</span><span class="type-badge cuky">CUKY</span><span>5</span><span>—</span><span>Currency Key</span></div>
+        <div class="ddic-row"><span class="field-name mono">JOIN_DATE</span><span></span><span class="mono">ZJOIN_DATE</span><span class="type-badge dats">DATS</span><span>8</span><span>—</span><span>Date of Joining</span></div>
+      </div>
+    </section>
+
+    <!-- ══════════════ ABAP CONCEPTS PANEL ══════════════ -->
+    <section class="panel concepts-panel">
+      <div class="panel-header">
+        <div class="panel-title-row">
+          <div class="panel-icon code-icon">&lt;/&gt;</div>
+          <div>
+            <h2 class="panel-title">Key ABAP Concepts</h2>
+            <p class="panel-subtitle">Modern ABAP 7.4+ · HANA Optimised · CL_SALV_TABLE</p>
+          </div>
+        </div>
+      </div>
+      <div class="concepts-grid">
+        <div class="concept-card">
+          <div class="concept-icon">🗄️</div>
+          <h3>Transparent Table</h3>
+          <p>ZEMPLOYEE_DATA maps 1:1 to a HANA DB table. MANDT+EMP_ID form the composite primary key.</p>
+          <div class="concept-tag">SE11 · DDIC</div>
+        </div>
+        <div class="concept-card">
+          <div class="concept-icon">📊</div>
+          <h3>CL_SALV_TABLE</h3>
+          <p>OO ALV factory method creates the grid. Column properties, sorts, and events managed via class methods.</p>
+          <div class="concept-tag">OO ABAP · ALV</div>
+        </div>
+        <div class="concept-card">
+          <div class="concept-icon">🔍</div>
+          <h3>HANA SELECT</h3>
+          <p>Explicit field list (no SELECT *), WHERE clause pushes filters to the HANA layer for optimal performance.</p>
+          <div class="concept-tag">ABAP 7.4+ · HANA</div>
+        </div>
+        <div class="concept-card">
+          <div class="concept-icon">🖱️</div>
+          <h3>Hotspot Click</h3>
+          <p>EMP_ID column set as hotspot (if_salv_c_cell_type=>hotspot). LINK_CLICK event shows employee popup.</p>
+          <div class="concept-tag">Events · CL_SALV</div>
+        </div>
+        <div class="concept-card">
+          <div class="concept-icon">📋</div>
+          <h3>Selection Screen</h3>
+          <p>SELECT-OPTIONS for department, salary range, and join date. Validated in AT SELECTION-SCREEN event.</p>
+          <div class="concept-tag">PARAMETERS · SE38</div>
+        </div>
+        <div class="concept-card">
+          <div class="concept-icon">🏗️</div>
+          <h3>Modular Code</h3>
+          <p>7 FORM routines keep logic separated: fetch, display, columns, sorting, events, functions, validation.</p>
+          <div class="concept-tag">FORM · Local Class</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ══════════════ EMPLOYEE DETAIL POPUP ══════════════ -->
+  <div class="popup-overlay hidden" id="popupOverlay" onclick="closePopup(event)">
+    <div class="popup-card" id="popupCard">
+      <div class="popup-header">
+        <div class="popup-avatar" id="popupAvatar">AB</div>
+        <div class="popup-header-info">
+          <h3 id="popupName">Employee Name</h3>
+          <span id="popupDesig" class="popup-desig">Designation</span>
+        </div>
+        <button class="popup-close" onclick="closePopup(null)">✕</button>
+      </div>
+      <div class="popup-body">
+        <div class="popup-field"><span class="pf-label">Employee ID</span><span class="pf-value mono" id="pEmpId">—</span></div>
+        <div class="popup-field"><span class="pf-label">Department</span><span class="pf-value" id="pDept">—</span></div>
+        <div class="popup-field"><span class="pf-label">Monthly Salary</span><span class="pf-value salary-val" id="pSalary">—</span></div>
+        <div class="popup-field"><span class="pf-label">Date of Joining</span><span class="pf-value" id="pDate">—</span></div>
+        <div class="popup-field"><span class="pf-label">Currency</span><span class="pf-value mono" id="pCurr">INR</span></div>
+      </div>
+      <div class="popup-footer">
+        <div class="popup-event-info">
+          <span class="mono event-label">LINK_CLICK → lcl_event_handler=>on_link_click</span>
+        </div>
+        <button class="btn btn-secondary" onclick="closePopup(null)">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
